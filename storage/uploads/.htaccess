@@ -1,0 +1,11 @@
+# Meme Studio — storage/uploads/.htaccess (M7).
+# Private files only: uploads live outside the web root and are served
+# exclusively through the download controller (FR-FILE-03, shop-ownership
+# check). If this directory is ever web-reachable by mistake, deny everything.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

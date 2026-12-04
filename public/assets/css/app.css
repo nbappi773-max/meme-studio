@@ -1,0 +1,133 @@
+/* Meme Studio — app.css (M1).
+ * Palette (ARCH §1, PRD §16.2): Midnight Black #16110E (Dark 60% main),
+ * Electric Blue #244BB5 (30% second), Sunset Orange #F28B45 (10% accent),
+ * Off White #F7F3EC (Light 60% main). Blue/Orange unchanged in both themes.
+ * Text on dark #F5F1EA, on light #1B1713, muted #8A8378 (AA contrast).
+ * Print/PDF/receipts: ALWAYS white background, dark text (FR-THEME-04).
+ */
+:root {
+  --ink: #16110E;
+  --royal: #244BB5;
+  --ember: #F28B45;
+  --cream: #F7F3EC;
+  --text-dark: #F5F1EA;
+  --text-light: #1B1713;
+  --muted: #8A8378;
+  --radius: 0.75rem;
+}
+[data-theme="dark"] {
+  --hatch-widget-bg: var(--ink);
+  --hatch-widget-surface: #241B14;
+  --hatch-widget-surface-muted: #2E2118;
+  --hatch-widget-text: var(--text-dark);
+  --hatch-widget-muted: #B8AFA2;
+  --hatch-widget-border: #4A3A2C;
+  --hatch-widget-accent: var(--ember);
+  --hatch-widget-on-accent: #16110E;
+  --hatch-widget-focus: var(--ember);
+  --hatch-widget-shadow: rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --hatch-widget-bg: var(--cream);
+  --hatch-widget-surface: #FFFFFF;
+  --hatch-widget-surface-muted: #EFE7D8;
+  --hatch-widget-text: var(--text-light);
+  --hatch-widget-muted: var(--muted);
+  --hatch-widget-border: #D8CFC0;
+  --hatch-widget-accent: var(--ember);
+  --hatch-widget-on-accent: #16110E;
+  --hatch-widget-focus: var(--royal);
+  --hatch-widget-shadow: rgba(22, 17, 14, 0.12);
+  color-scheme: light;
+}
+html, body { background: var(--hatch-widget-bg); color: var(--hatch-widget-text); }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif; }
+
+/* Surfaces */
+.sidebar { background: var(--hatch-widget-surface-muted); border-right: 1px solid var(--hatch-widget-border); }
+.app-header { background: var(--hatch-widget-surface); border-bottom: 1px solid var(--hatch-widget-border); }
+.card { background: var(--hatch-widget-surface); border: 1px solid var(--hatch-widget-border); border-radius: var(--radius); box-shadow: 0 1px 3px var(--hatch-widget-shadow); }
+.nav-link { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.5rem 0.75rem; border-radius: 0.5rem; color: var(--hatch-widget-text); }
+.nav-link:hover { background: var(--hatch-widget-surface-muted); }
+.nav-link svg, .nav-link i { flex-shrink: 0; }
+
+/* Buttons — Sunset Orange is the ONE primary action per screen (FR-THEME-03). */
+.btn-primary { background: var(--ember); color: var(--hatch-widget-on-accent); font-weight: 600; min-height: 44px; padding: 0.6rem 1.25rem; border-radius: 0.5rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.btn-primary:hover { filter: brightness(0.95); }
+.btn-secondary { background: var(--royal); color: #fff; font-weight: 600; min-height: 44px; padding: 0.6rem 1.25rem; border-radius: 0.5rem; }
+.btn-ghost { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.5rem; color: var(--hatch-widget-text); }
+.btn-ghost:hover { background: var(--hatch-widget-surface-muted); }
+.link { color: var(--royal); text-decoration: underline; }
+[data-theme="dark"] .link { color: #7EA0F5; }
+
+/* Forms */
+.form-label { display: block; margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 600; }
+.form-input { width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--hatch-widget-border); border-radius: 0.5rem; background: var(--hatch-widget-surface); color: var(--hatch-widget-text); }
+.form-input:focus { outline: 2px solid var(--hatch-widget-focus); outline-offset: 1px; }
+.input-compact { min-height: 40px; padding: 0.35rem 0.5rem; border: 1px solid var(--hatch-widget-border); border-radius: 0.5rem; background: var(--hatch-widget-surface); color: var(--hatch-widget-text); font-size: 0.875rem; }
+.form-error { margin-top: 0.25rem; font-size: 0.875rem; color: #C0392B; }
+[data-theme="dark"] .form-error { color: #F1948A; }
+
+/* Flash / banners */
+.flash { border-radius: 0.5rem; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; border: 1px solid var(--hatch-widget-border); }
+.flash-success { background: #E6F4EA; color: #14532D; }
+.flash-error { background: #FDECEA; color: #7B1F16; }
+.flash-warning { background: #FFF4E0; color: #7A3E00; }
+.flash-info { background: #E8EEFB; color: #1E3A8A; }
+[data-theme="dark"] .flash-success { background: #123524; color: #B7E4C7; }
+[data-theme="dark"] .flash-error { background: #3B1410; color: #F5B7B1; }
+[data-theme="dark"] .flash-warning { background: #3D2A10; color: #FAD7A0; }
+[data-theme="dark"] .flash-info { background: #16294D; color: #A9C6FA; }
+.trial-banner, .locked-banner { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; font-size: 0.9rem; }
+.trial-banner { background: #FFF4E0; color: #7A3E00; }
+.locked-banner { background: #FDECEA; color: #7B1F16; }
+[data-theme="dark"] .trial-banner { background: #3D2A10; color: #FAD7A0; }
+[data-theme="dark"] .locked-banner { background: #3B1410; color: #F5B7B1; }
+
+/* Theme picker */
+.theme-option { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--hatch-widget-border); border-radius: 0.5rem; background: var(--hatch-widget-surface); color: var(--hatch-widget-text); }
+.theme-option-active { border-color: var(--ember); outline: 2px solid var(--ember); outline-offset: 1px; }
+
+/* Icons inherit theme colours; never hard-coded (FR-ICON-04). Touch target >= 44px. */
+[data-lucide] { display: inline-block; vertical-align: middle; }
+
+/* Print: ALWAYS white, dark text — never themed (FR-THEME-04). */
+@media print {
+  :root, [data-theme="dark"], [data-theme="light"] { --hatch-widget-bg: #FFFFFF; --hatch-widget-surface: #FFFFFF; --hatch-widget-text: #1B1713; }
+  html, body { background: #FFFFFF !important; color: #1B1713 !important; }
+  .sidebar, .app-header, .btn-primary, .btn-ghost, .trial-banner, .locked-banner { display: none !important; }
+  .card { box-shadow: none; border: 1px solid #999; }
+}
+
+/* ==========================================================================
+ * M7 — responsive polish (FR-UX-01). Additions only; the M1 theme system
+ * above is untouched. Verified by code inspection at 360px (no browser is
+ * available in the build VM — see docs/ACCEPTANCE.md §M7): every data table
+ * except admin/reports.php already sits in an overflow-x-auto wrapper, so
+ * the card rule below is the safety net for those four 3-column tables;
+ * the dashboard stat grid stacks under 400px; media can never force a
+ * horizontal scrollbar.
+ * ========================================================================== */
+img, canvas, video, svg { max-width: 100%; height: auto; }
+input, select, textarea { max-width: 100%; }
+.card { overflow-wrap: break-word; }
+/* Secondary buttons behave like primary ones (inline-flex, centred). */
+.btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+@media (max-width: 640px) {
+  /* A card that holds a table scrolls inside itself instead of pushing
+   * the whole page wider than the phone (admin/reports.php tables). */
+  .card { overflow-x: auto; }
+  /* Landing header controls wrap instead of overflowing on a phone. */
+  .landing-nav { width: 100%; }
+}
+@media (max-width: 400px) {
+  /* Two-column stat grids (shop + admin dashboards) stack at 360px. */
+  .grid-cols-2 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+}
+/* Landing: the mobile menu button only exists below md; the nav is
+ * toggled open by app.js (adds .landing-nav-open). */
+.landing-nav-open { display: flex !important; flex-direction: column; }
+@media print {
+  footer { display: none !important; }
+}

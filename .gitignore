@@ -1,0 +1,33 @@
+# Meme Studio .gitignore (M1)
+# Secrets and local environment — NEVER committed.
+.env
+.env.local
+
+# Private uploads (served only via the download controller, FR-FILE-03).
+# The storage/ directory itself is kept; only its contents are ignored.
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+!/storage/uploads/.htaccess
+/public/uploads/*
+
+# Backups (M7): database dumps contain real shop/customer data — never
+# committed, never pushed. Keep them off-server as well (see README).
+/backups/
+
+# Composer-managed dependencies.
+# DECISION (M1, corrected 2026-12-04): vendor/ IS git-ignored. All four
+# libraries (PHPMailer 6.9.3, TCPDF 6.8.2, FPDI 2.6.4, PhpWord 1.4.0) were
+# downloaded into vendor/ in this build environment for offline use, but the
+# canonical install path is `composer install` from composer.json on XAMPP /
+# staging. MailService/PdfService fall back gracefully (log, do not crash)
+# when a library is absent. See README.md.
+# If the deploy target has no Composer, copy vendor/ manually and remove the
+# next line — but never commit .env.
+vendor/
+
+# OS / editor noise.
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
