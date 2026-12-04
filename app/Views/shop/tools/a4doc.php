@@ -52,7 +52,7 @@
             <?= esc(t('tools.preview_empty')) ?>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
-            <button type="button" id="a4doc-export" class="btn-primary" <?= (!empty($is_locked) || !empty($is_exhausted)) ? 'disabled' : '' ?>>
+            <button type="button" id="a4doc-export" class="btn-primary" data-save-url="<?= esc(url('shop/tools/a4doc/save')) ?>" <?= (!empty($is_locked) || !empty($is_exhausted)) ? 'disabled' : '' ?>>
                 <?= icon('lucide', 'file-down', 20) ?> <?= esc(t('tools.export_pdf')) ?>
             </button>
             <button type="button" id="a4doc-print" class="btn-secondary"><?= icon('lucide', 'printer', 20) ?> <?= esc(t('tools.print')) ?></button>

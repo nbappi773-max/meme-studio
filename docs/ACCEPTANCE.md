@@ -13,8 +13,10 @@
 
 - **Devices:** one Android phone (Chrome, 360 px wide) + one desktop
   browser (Chrome). Every §19 paragraph is checked on **both**.
-- **Hosts:** XAMPP (PHP ≥ 8.1) with DocumentRoot `…\meme-studio\public`
-  for the fresh-install run; staging subdomain for the §19 run.
+- **Hosts:** XAMPP (PHP ≥ 8.1, mod_rewrite on) with the project at
+  `…\meme` and `SITE_URL=http://localhost/meme` for the fresh-install
+  run — no DocumentRoot change (root `.htaccess` forwards into
+  `public/`); staging subdomain for the §19 run.
 - **Test accounts:**
   - Super Admin (created by `scripts/create_admin.php`, no default password).
   - Shop A (owner) + one Staff account in Shop A.
@@ -34,11 +36,13 @@
    Optional but checked at setup: Ghostscript (`gs --version`) and
    Poppler (`pdftoppm -v`) — PDF compress / PDF-to-image fall back
    honestly when absent (FR-TOOL-16); note which are present.
-2. Copy the project so Apache's DocumentRoot is `public/`
-   (e.g. `C:\xampp\htdocs\meme-studio\public`). Confirm
-   `http://localhost/meme-studio/app/Core/Router.php` is **not**
-   reachable (404/403) — only `public/` is the web root (§17, M7
-   root `.htaccess` is defence-in-depth, not the mechanism).
+2. Copy the project to e.g. `C:\xampp\htdocs\meme` and set
+   `SITE_URL=http://localhost/meme` in `.env`. Open
+   `http://localhost/meme/` — the landing page must load WITH its
+   design (Tailwind + app.css + icons), with no `/public` in the
+   URL. Confirm `http://localhost/meme/app/Core/Router.php` is **not**
+   reachable (404/403) — only `public/` is the web root, and the
+   root `.htaccess` forwards into it (§17, M8).
 3. Create the database and import **in this exact order**:
    ```sql
    CREATE DATABASE meme_studio CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -51,8 +55,9 @@
    Re-running the whole import on an existing DB must not duplicate
    seed rows and must not fail (seed uses `ON DUPLICATE KEY UPDATE`
    and every DDL change is guarded / `IF NOT EXISTS`).
-4. Copy `.env.example` to `.env` and fill `DB_*`, `APP_URL`,
-   `MAIL_*` (SMTP password only here). `APP_DEBUG=false`.
+4. Copy `.env.example` to `.env` and fill `DB_*`, `SITE_URL`
+   (`http://localhost/meme`), `MAIL_*` (SMTP password only here).
+   `APP_DEBUG=false`.
 5. `composer install` from the project root. If the deploy target has
    no Composer, copy `vendor/` manually instead — **never commit
    `.env`** (`vendor/` is git-ignored; PHPMailer + TCPDF are vendored,
@@ -65,7 +70,8 @@
    `php scripts/create_admin.php "Admin Name" admin@example.com 01XXXXXXXXX`
    (prompted for the password, min 8 chars). No default password
    exists anywhere — the release rule (§18) forbids shipping one.
-8. Start Apache + MySQL, open `APP_URL`. A signed-out visitor sees
+8. Start Apache + MySQL, open `SITE_URL` (`http://localhost/meme/`).
+   A signed-out visitor sees
    the **landing page** (M7); a signed-in user goes straight to the
    dashboard (FR-SHOP-02/D10).
 
@@ -80,7 +86,7 @@
    Expected: dashboard, no landing page in between. Log in with the
    email instead — same result.
 3. **Saved login:** log in with "remember me" ticked → close the
-   browser → reopen `APP_URL`. Expected: straight to the dashboard,
+   browser → reopen `SITE_URL`. Expected: straight to the dashboard,
    no login. Log out → reopen. Expected: login page. Change the
    password (Profile) → the saved login on the other browser ends.
 4. **Forgot/reset:** "Forgot password" → submit email → open the

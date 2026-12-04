@@ -57,7 +57,15 @@ $appDebug = filter_var(meme_env('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
 return [
     'app' => [
         'name'     => meme_env('APP_NAME', 'Meme Studio'),
-        'url'      => rtrim((string) meme_env('APP_URL', 'http://localhost'), '/'),
+        // Public (browser) URL of the site — SITE_URL is canonical; APP_URL
+        // is still accepted as a legacy fallback. Examples:
+        //   SITE_URL=http://localhost/meme
+        //   SITE_URL=https://example.com
+        //   SITE_URL=https://example.com/meme
+        // url() / asset() build every browser-facing link from this one
+        // value, so local, root and subdirectory installs need no code
+        // changes. Filesystem paths NEVER come from this — use APP_ROOT.
+        'url'      => rtrim((string) meme_env('SITE_URL', meme_env('APP_URL', 'http://localhost/meme')), '/'),
         'env'      => meme_env('APP_ENV', 'local'),
         'debug'    => $appDebug,
         'timezone' => meme_env('APP_TIMEZONE', 'Asia/Dhaka'),

@@ -21,15 +21,28 @@ function config(string $key, mixed $default = null): mixed
     return $value;
 }
 
-/** Absolute URL for a ?route= path, e.g. url('login') => APP_URL/?route=login */
+/**
+ * Absolute URL for a route, e.g. url('login') => SITE_URL/login.
+ * Pretty URLs (root .htaccess forwards into public/, public/.htaccess
+ * turns the path back into ?route= for the Router), so this works at a
+ * domain root and in a subdirectory with no code changes. $query appends
+ * a normal query string, e.g. url('reset-password', ['token' => $t]).
+ * Every link, form action, redirect and AJAX URL in the app goes through
+ * here (or a data-* attribute filled by it) — never hard-code /meme/,
+ * localhost or production URLs.
+ */
 function url(string $route = '', array $query = []): string
 {
     $base = rtrim((string) config('app.url', ''), '/');
-    $params = $route !== '' ? array_merge(['route' => $route], $query) : $query;
-    return $params === [] ? $base . '/' : $base . '/?' . http_build_query($params);
+    $path = ltrim($route, '/');
+    $url = $path === '' ? $base . '/' : $base . '/' . $path;
+    return $query === [] ? $url : $url . '?' . http_build_query($query);
 }
 
-/** Public asset URL (served from public/assets). */
+/**
+ * Public asset URL, e.g. asset('css/app.css') => SITE_URL/assets/css/app.css.
+ * Served from public/assets (root .htaccess forwards /assets/* into public/).
+ */
 function asset(string $path): string
 {
     return rtrim((string) config('app.url', ''), '/') . '/assets/' . ltrim($path, '/');

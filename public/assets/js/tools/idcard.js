@@ -125,7 +125,7 @@
     var pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     pdf.addImage(sheetCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
     var blob = pdf.output('blob');
-    T.savePdf(blob, '?route=shop/tools/idcard/save', {
+    T.savePdf(blob, exportBtn.dataset.saveUrl, {
       layout: layoutSel.value,
       colour: colourSel.value,
       title: 'ID card A4'

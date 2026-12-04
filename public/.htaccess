@@ -1,9 +1,14 @@
-# Meme Studio — public/.htaccess (M1). Web root is public/.
+# Meme Studio — public/.htaccess (M1, M8). Web root is public/.
 # Pretty URLs: /shop/dashboard -> index.php?route=shop/dashboard.
-# Direct access to app/, config/, database/, storage/ and vendor/ is denied.
+# NOTE (M8): there is deliberately NO RewriteBase here. A fixed base of "/"
+# breaks subdirectory installs (e.g. /meme/public/shop/dashboard would
+# rewrite to /index.php at the server root). Without it, the relative
+# substitution resolves against this directory, so both a domain root and
+# a subfolder (http://localhost/meme/) work.
+# Direct access to app/, config/, database/, storage/ and vendor/ is denied
+# by the project-root .htaccess as well.
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /
 
     # Do not rewrite real files/dirs inside public/ (assets, uploads).
     RewriteCond %{REQUEST_FILENAME} !-f

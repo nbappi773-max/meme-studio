@@ -369,7 +369,7 @@
       pdf.addImage(enhanced.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
     });
     var blob = pdf.output('blob');
-    T.savePdf(blob, '?route=shop/tools/a4doc/save', {
+    T.savePdf(blob, exportBtn.dataset.saveUrl, {
       mode: modeSel.value,
       pages: String(pages.length),
       title: 'A4 document'

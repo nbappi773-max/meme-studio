@@ -55,14 +55,18 @@ with live pricing, responsive polish, security pass, backups, and the
 
 ## XAMPP setup (Windows)
 
-1. **Prerequisites:** XAMPP with PHP >= 8.1, MySQL, and extensions
-   `pdo_mysql`, `mbstring`, `gd`, `zip`. Point Apache's DocumentRoot
-   at this project's `public/` folder (e.g.
-   `C:\xampp\htdocs\meme-studio\public`). `public/` is the **only**
-   web root: if the project root is ever served instead, the root
-   `.htaccess` denies `app/`, `config/`, `database/`, `storage/` and
-   `vendor/` (defence in depth — the supported setup is still
-   DocumentRoot `public/`).
+1. **Prerequisites:** XAMPP with PHP >= 8.1, MySQL, extensions
+   `pdo_mysql`, `mbstring`, `gd`, `zip`, and Apache `mod_rewrite`
+   (enabled by default in XAMPP). **No DocumentRoot change is
+   needed:** copy/clone the project to e.g.
+   `C:\xampp\htdocs\meme` and open `http://localhost/meme/` —
+   the project-root `.htaccess` forwards every request into
+   `public/` (the only web root) without showing `/public` in the
+   URL. The same code also works at a domain root or in a
+   production subfolder (set `SITE_URL` in `.env` accordingly).
+   `app/`, `config/`, `database/`, `storage/` and `vendor/` are
+   always blocked from direct web access. (If `mod_rewrite` is
+   unavailable, point DocumentRoot at `public/` instead.)
 2. **Database:** in phpMyAdmin (or the MySQL shell) create the
    database, then import **in this order**:
    ```sql
@@ -81,8 +85,9 @@ with live pricing, responsive polish, security pass, backups, and the
    feature; payment-method receiving numbers are **empty on purpose**
    — the Admin must fill them in (never seed a real number).
 3. **Environment:** copy `.env.example` to `.env` and fill in
-   `DB_DATABASE/DB_USERNAME/DB_PASSWORD`, `APP_URL` (e.g.
-   `http://localhost/meme-studio`), and the SMTP values
+   `DB_DATABASE/DB_USERNAME/DB_PASSWORD`, `SITE_URL` — the exact URL
+   you open the site at, e.g. `SITE_URL=http://localhost/meme` —
+   and the SMTP values
    (`MAIL_HOST/MAIL_PORT/MAIL_USERNAME/MAIL_PASSWORD/MAIL_FROM_ADDRESS`).
    The SMTP password lives only here — never in code or the database.
    Set `APP_DEBUG=false` on staging/production.
@@ -103,8 +108,9 @@ with live pricing, responsive polish, security pass, backups, and the
    php scripts/create_admin.php "Admin Name" admin@example.com 01XXXXXXXXX
    # you will be prompted for the password (min 8 characters)
    ```
-7. **Run:** start Apache + MySQL in XAMPP and open `APP_URL`
-   (e.g. `http://localhost/meme-studio/`). Signed-out visitors see
+7. **Run:** start Apache + MySQL in XAMPP and open `SITE_URL`
+   (e.g. `http://localhost/meme/` — no `/public` in the URL).
+   Signed-out visitors see
    the **landing page** with live pricing; signed-in users go
    straight to their dashboard (shop → `shop/dashboard`, Super
    Admin → `admin/dashboard`).
@@ -202,7 +208,7 @@ backups/                 created by backup.sh; git-ignored, never commit
 
 ## How to run / use
 
-- **Visitor:** open `APP_URL` → landing page → "Start free trial"
+- **Visitor:** open `SITE_URL` → landing page → "Start free trial"
   → register → dashboard with a 7-day trial. `/pricing` shows the
   same live plans; `/signup-cta` is the trial entry point.
 - **Shop:** dashboard → customers → jobs → tools (passport, ID,
@@ -242,9 +248,15 @@ backups/                 created by backup.sh; git-ignored, never commit
   `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`), that MySQL is
   running, and that `schema.sql` + `seed.sql` were imported in order.
   Run `php scripts/install.php` for the exact failing check.
-- **404 on every route / CSS missing:** DocumentRoot must be
-  `public/`, not the project root. With the root served, `app/` is
-  blocked by the root `.htaccess` and assets 404.
+- **403 Forbidden on `http://localhost/meme/` or CSS missing:**
+  the root `.htaccess` rewrite (M8) was not in place, or
+  `mod_rewrite` is off — then `http://localhost/meme/` serves the
+  project root (no index file → 403) and `asset()` URLs point at
+  the wrong base. Check `.htaccess` is present at the project root
+  and `SITE_URL` in `.env` matches the URL you open
+  (`SITE_URL=http://localhost/meme`). Direct
+  `http://localhost/meme/public/` works even without the rewrite,
+  but assets then 404 when `SITE_URL` is wrong.
 - **PDF compress / PDF-to-image says a tool is missing:**
   Ghostscript / Poppler are optional. Install them for the full
   server-side path; without them the tools use their honest

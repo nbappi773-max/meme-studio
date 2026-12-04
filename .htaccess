@@ -1,15 +1,33 @@
-# Meme Studio — project-root .htaccess (M7, launch hardening).
-# Defence in depth for a misconfigured server: if Apache ever serves the
-# PROJECT ROOT instead of public/ (the only supported DocumentRoot), nothing
-# outside public/ may be served directly. app/, config/, database/,
-# storage/, vendor/ and .env hold code, SQL, secrets and private uploads.
-# The supported setup is still DocumentRoot = <project>/public/ (see
-# README.md); this file only limits the damage when that is misconfigured.
+# Meme Studio — project-root .htaccess (M8).
+# The app is served from the PROJECT ROOT URL — no DocumentRoot change and
+# no /public in the URL:
+#   http://localhost/meme/        (XAMPP, project in C:\xampp\htdocs\meme)
+#   https://example.com/          (production, project at the domain root)
+#   https://example.com/meme      (production, project in a subfolder)
+# Every request is forwarded into public/ (the only web root); the
+# public/.htaccess then serves real files (assets) or routes the path to
+# index.php?route=... for the Router. Requires mod_rewrite (on by default
+# in XAMPP). If mod_rewrite is off, point DocumentRoot at public/ instead.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Never serve code, SQL, secrets or private uploads, even when the
+    # project root is the web root. (.env is also denied below.)
+    RewriteRule (^|/)(app|config|database|storage|vendor)(/|$) - [F,L]
+
+    # Already inside public/ — leave alone (public/.htaccess takes over).
+    RewriteCond %{REQUEST_URI} /public/
+    RewriteRule ^ - [L]
+
+    # Everything else goes into public/, keeping the path.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# .env must never be served.
 <IfModule mod_authz_core.c>
     <FilesMatch "^\.env">
         Require all denied
     </FilesMatch>
-    RedirectMatch 403 ^/(app|config|database|storage|vendor)(/|$)
 </IfModule>
 <IfModule !mod_authz_core.c>
     <FilesMatch "^\.env">
@@ -17,4 +35,5 @@
         Deny from all
     </FilesMatch>
 </IfModule>
+
 Options -Indexes

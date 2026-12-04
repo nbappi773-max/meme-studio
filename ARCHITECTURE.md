@@ -38,7 +38,9 @@ from installer input, or documents the `php scripts/create_admin.php` CLI step.
 meme-studio-build/
   ARCHITECTURE.md  README.md  .env.example  .gitignore  composer.json
   config/config.php            (loads .env, returns array; NO secrets in code)
-  public/                      (WEB ROOT — point XAMPP DocumentRoot here)
+  public/                      (WEB ROOT — root .htaccess forwards into it,
+                                so http://localhost/meme/ works with no
+                                DocumentRoot change; see README §XAMPP setup)
     index.php                  (front controller — M1 ONLY)
     .htaccess                  (pretty URLs -> index.php, deny direct app/ access)
     assets/css/app.css  assets/js/app.js  assets/js/theme.js
@@ -83,8 +85,14 @@ meme-studio-build/
 ```
 
 ## 4. Routing, auth, RBAC — the contract every controller follows
-- URL form: `/?route=shop/dashboard`, `/?route=shop/tools/passport`, `/?route=admin/payments`
-  (`.htaccess` rewrites `/shop/dashboard` to the same form; both must work).
+- URL form (M8): pretty URLs built by `url()` from the single `SITE_URL`
+  value — `SITE_URL/shop/dashboard`, `SITE_URL/shop/tools/passport`,
+  `SITE_URL/admin/payments`. The root `.htaccess` forwards the project-root
+  URL into `public/`; `public/.htaccess` rewrites the path to
+  `?route=shop/dashboard` for the Router. `/?route=...` still works
+  identically (direct query string), and `url()` never hard-codes a
+  host or subfolder. `APP_ROOT` is the filesystem root (all file
+  operations); `SITE_URL` is only for browser-facing URLs.
 - `public/index.php` (M1): loads config, starts session (secure flags, regenerate on login),
   loads `app/routes/*.php` route tables, dispatches `Controller@method`, enforces:
   guest routes (landing/login/register/forgot) vs auth routes; every auth route checks

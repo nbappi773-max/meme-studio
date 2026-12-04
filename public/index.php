@@ -1,6 +1,8 @@
 <?php
 /**
- * Meme Studio — front controller (M1). WEB ROOT — point XAMPP DocumentRoot here.
+ * Meme Studio — front controller (M1). WEB ROOT. Since M8 the project root
+ * also serves the app (root .htaccess forwards into public/), so no
+ * DocumentRoot change is needed: http://localhost/meme/ works as-is.
  * Session (secure flags, regenerate on login — see Auth::login), config,
  * remember-me restore, route loading, dispatch with guest/auth + RBAC +
  * lock enforcement (Router). Maintenance mode: Admin setting (M6 screen).
@@ -11,6 +13,15 @@ define('BASE_PATH', dirname(__DIR__));
 
 $config = require BASE_PATH . '/config/config.php';
 $GLOBALS['config'] = $config;
+
+// --- Public URL + filesystem root (M8) ---
+// APP_ROOT is the server filesystem root — every file operation uses it,
+// never SITE_URL. BASE_PATH is kept as an alias (existing code uses it).
+define('APP_ROOT', BASE_PATH);
+// SITE_URL is the browser/public URL, from .env SITE_URL (APP_URL still
+// accepted as fallback, then http://localhost/meme). config('app.url')
+// holds the same value; url() / asset() build all links from it.
+define('SITE_URL', rtrim((string) ($config['app']['url'] ?? 'http://localhost/meme'), '/'));
 
 date_default_timezone_set((string) ($config['app']['timezone'] ?? 'Asia/Dhaka'));
 

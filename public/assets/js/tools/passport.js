@@ -168,7 +168,7 @@
       title: 'Passport sheet'
     };
     if (source) extra.source_data = source;
-    T.savePdf(blob, '?route=shop/tools/passport/save', extra, statusEl)
+    T.savePdf(blob, exportBtn.dataset.saveUrl, extra, statusEl)
       .then(function () { exportBtn.disabled = false; });
   });
 
