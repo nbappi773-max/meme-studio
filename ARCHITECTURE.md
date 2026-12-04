@@ -67,10 +67,14 @@ meme-studio-build/
              billing.php (M5)  admin.php (M6)  landing.php (M7)
   database/
     schema.sql                 (M1 ONLY — FULL §14 schema, see §5)
-    seed.sql                   (M1 ONLY — roles/permissions, plans, payment methods,
-                                settings, tools registry skeleton rows)
-    seeds/templates.sql        (M3 — 10 categories + system templates)
-    migrations/001_*.sql ...   (numbered per milestone ONLY if the schema needs a change)
+    seed.sql                   (roles/permissions, plans, payment methods,
+                                settings, tools registry, 10 template categories,
+                                17 system templates, duplicate-payment flag,
+                                deletion-notice columns, link-open mode,
+                                per-shop recent sizes, PDF route fix —
+                                old seeds/templates.sql + migrations 005–008
+                                merged in 2026-12-04; only schema.sql +
+                                seed.sql exist now)
   lang/en.php  lang/bn.php     (M1 skeleton + core keys; each milestone ADDS its own keys
                                 to BOTH files, same key set, never a key in one language only)
   storage/uploads/             (private files; .gitignore; served via download controller)
@@ -131,7 +135,7 @@ Business ৳1,099/6mo; 1-year price = 2×6mo minus 15% (computed in seed, stored
 Plan limits finalised at M5 (D15): M1 seeds Starter (staff 1, storage 1 GB, jobs 200/mo,
 customers 500), Pro (staff 3, storage 2 GB, jobs 500/mo, customers 1500), Business
 (staff 5, storage 3 GB, jobs unlimited, customers unlimited) — M5 reviews and may change
-via migration 005. Payment methods seed: bKash, Nagad, Upay, Rocket, enabled, receiving
+via seed.sql Part C (ex-migration 005). Payment methods seed: bKash, Nagad, Upay, Rocket, enabled, receiving
 number EMPTY (Admin must fill it; never seed a real number).
 Tools registry seed: one row per tool key in §7 below, with bn/en names, icon library+name,
 route, type built-in, order, published=1, plans JSON (all three), trial_available=1.

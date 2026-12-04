@@ -27,7 +27,7 @@
  * shop; 500 is ~17 a day for a busy shop); storage stays capped even on
  * Business because storage is a real server cost, while jobs and customers
  * are cheap rows. No 005_plans_limits.sql migration is therefore needed;
- * see database/migrations/005_payment_duplicate_flag.sql for the D15 note.
+ * see database/seed.sql Part C for the D15 note.
  */
 declare(strict_types=1);
 

@@ -44,15 +44,13 @@
    CREATE DATABASE meme_studio CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    -- mysql -u root -p meme_studio < database/schema.sql
    -- mysql -u root -p meme_studio < database/seed.sql
-   -- mysql -u root -p meme_studio < database/seeds/templates.sql
-   -- mysql -u root -p meme_studio < database/migrations/005_payment_duplicate_flag.sql
-   -- mysql -u root -p meme_studio < database/migrations/006_admin_deletion_and_link_tools.sql
-   -- mysql -u root -p meme_studio < database/migrations/007_m4_recent_sizes.sql
-   -- mysql -u root -p meme_studio < database/migrations/008_pdf_tool_routes.sql
    ```
+   Only two SQL files exist (`schema.sql` + `seed.sql` — the old
+   seeds/templates.sql and migrations 005–008 were merged into
+   seed.sql on 2026-12-04).
    Re-running the whole import on an existing DB must not duplicate
-   seed rows (seed uses `ON DUPLICATE KEY UPDATE`; migrations 007/008
-   are idempotent).
+   seed rows and must not fail (seed uses `ON DUPLICATE KEY UPDATE`
+   and every DDL change is guarded / `IF NOT EXISTS`).
 4. Copy `.env.example` to `.env` and fill `DB_*`, `APP_URL`,
    `MAIL_*` (SMTP password only here). `APP_DEBUG=false`.
 5. `composer install` from the project root. If the deploy target has

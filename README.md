@@ -71,12 +71,11 @@ with live pricing, responsive polish, security pass, backups, and the
    ```bash
    mysql -u root -p meme_studio < database/schema.sql
    mysql -u root -p meme_studio < database/seed.sql
-   mysql -u root -p meme_studio < database/seeds/templates.sql
-   mysql -u root -p meme_studio < database/migrations/005_payment_duplicate_flag.sql
-   mysql -u root -p meme_studio < database/migrations/006_admin_deletion_and_link_tools.sql
-   mysql -u root -p meme_studio < database/migrations/007_m4_recent_sizes.sql
-   mysql -u root -p meme_studio < database/migrations/008_pdf_tool_routes.sql
    ```
+   Only two SQL files exist: `schema.sql` (tables) and `seed.sql`
+   (everything else — roles, plans, settings, tools, templates, and
+   the former migrations 005–008, merged in on 2026-12-04). The whole
+   import is safe to re-run.
    Seed defaults: plans Starter ৳499/6mo, Pro ৳899/6mo, Business
    ৳1,099/6mo (1-year = 2× 6mo minus 15%); trial 7 days, 15 uses per
    feature; payment-method receiving numbers are **empty on purpose**
@@ -163,11 +162,13 @@ database/schema.sql      full §14 schema (+ announcements, mail_logs,
                          password_resets — documented in the file header)
 database/seed.sql        roles/permissions, plans, payment methods,
                          settings, 20 tools (M7: PDF tools point at
-                         shop/tools/pdf), 10 template categories
-database/seeds/templates.sql   10 categories + system templates
-database/migrations/     005 payment duplicate flag, 006 admin deletion
-                         + link tools, 007 per-shop recent sizes,
-                         008 PDF tool routes (M7)
+                         shop/tools/pdf), 10 template categories,
+                         17 system templates, duplicate-payment flag,
+                         deletion-notice columns, link-open mode,
+                         per-shop recent sizes, PDF route fix
+                         (former seeds/templates.sql + migrations
+                         005–008 merged in, 2026-12-04 — only two
+                         SQL files exist now: schema.sql + seed.sql)
 scripts/create_admin.php CLI Super Admin creation (argv/prompt password)
 scripts/install.php      CLI install checker
 scripts/backup.sh        DB dump + uploads tar, 7-day retention (M7)

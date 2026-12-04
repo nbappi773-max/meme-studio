@@ -1,12 +1,28 @@
 -- ============================================================================
--- Meme Studio — seed data (M1). Import AFTER schema.sql.
--- Roles + permissions (PRD §6.2), plans (§10.1, D3/D15), payment methods
--- (§10.4 — receiving numbers EMPTY, Admin must fill them), settings (§11),
--- tools registry (§9.2 — all 20 ARCH §7 keys), template categories (§8.14).
--- NO templates are seeded here (M3 seeds system templates). NO users and NO
--- default admin password are seeded anywhere — run php scripts/create_admin.php.
--- 1-year prices = 2 x 6-month price minus 15% (D3), computed and stored.
+-- Meme Studio — seed data. Import AFTER schema.sql. ONLY TWO SQL FILES:
+--   1. database/schema.sql  (tables)
+--   2. database/seed.sql    (this file — everything else)
+-- Merged 2026-12-04 from the old seed.sql + seeds/templates.sql +
+-- migrations 005-008, which no longer exist as separate files.
+--   Part A  roles, permissions, plans, payment methods, settings, tools
+--           registry, template categories (was: seed.sql, M1)
+--   Part B  17 system templates in the 10 categories (was: seeds/templates.sql, M3)
+--   Part C  payments.duplicate_flag + renew setting (was: migration 005, M5)
+--   Part D  shop deletion-notice columns + tools.link_open_mode (was: 006, M6)
+--   Part E  shop_recent_sizes table (was: migration 007, M4)
+--   Part F  PDF-tool route fix — all 7 PDF tools point at shop/tools/pdf
+--           (was: migration 008, M7; Part A already seeds the fixed routes)
+-- Safe to re-run: every INSERT uses ON DUPLICATE KEY UPDATE, every DDL
+-- change is guarded by INFORMATION_SCHEMA / IF NOT EXISTS, and the UPDATE
+-- in Part F only touches rows that still point at the old routes.
+-- NO users and NO default admin password are seeded anywhere — run
+-- php scripts/create_admin.php. Payment receiving numbers are EMPTY on
+-- purpose — the Admin must fill them in (PRD §10.4, §18).
 -- ============================================================================
+
+SET NAMES utf8mb4;
+
+-- ================================ Part A — core seed (M1) ================================
 
 SET NAMES utf8mb4;
 
@@ -131,9 +147,8 @@ ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `group` = VALUES(`group`);
 -- All 20 ARCH §7 keys. bn+en names, Lucide icons, routes, published=1,
 -- plans = all three tiers, trial_available=1 (trial gets the Pro set, D4).
 -- M7: the seven PDF tools share ONE page (shop/tools/pdf, tabbed — M4
--- PdfToolsController); the seed used to point each at its own
--- shop/tools/pdf-* route, which never existed, so the tools-home links
--- 404'd. Existing installs get the same fix from migration 008.
+-- PdfToolsController). Part F below applies the same route fix, so this
+-- file alone is enough for a fresh install.
 INSERT INTO tools (`key`, name_en, name_bn, description_en, description_bn,
     icon_library, icon_name, route, type, link_url, display_order, published, plans, trial_available) VALUES
 ('passport', 'Passport Photo Sheet', 'পাসপোর্ট ছবির শিট',
@@ -217,3 +232,116 @@ INSERT INTO template_categories (id, name_en, name_bn, icon_library, icon_name, 
 (9, 'Social media posts', 'সোশ্যাল মিডিয়া পোস্ট', 'lucide', 'share-2', 9, 1),
 (10, 'Document and form layouts', 'ডকুমেন্ট ও ফরম লেআউট', 'lucide', 'file-text', 10, 1)
 ON DUPLICATE KEY UPDATE name_en = VALUES(name_en), name_bn = VALUES(name_bn);
+
+-- ============================ Part B — system templates (M3) =============================
+
+INSERT INTO templates (id, category_id, name_en, name_bn, layout_data, is_system, is_active) VALUES
+(1, 1, 'Passport Sheet — 8 copies (A4)', 'পাসপোর্ট শিট — ৮ কপি (A4)', '{"design": "passport-sheet", "paper": "A4", "supports_photo": true, "html": "<div><h1>Passport Sheet</h1><p>8 copies, A4, with cut guides. Use the Passport tool to place the photo.</p></div>", "fields": []}', 1, 1),
+(2, 1, 'Stamp Sheet — 12 copies (A4)', 'স্ট্যাম্প শিট — ১২ কপি (A4)', '{"design": "stamp-sheet", "paper": "A4", "supports_photo": true, "html": "<div><h1>Stamp Sheet</h1><p>12 copies, A4, with cut guides. Use the Passport tool with the stamp preset.</p></div>", "fields": []}', 1, 1),
+(3, 2, 'ID Card — Front + Back on A4', 'আইডি কার্ড — সামনে + পেছনে এক A4 পাতায়', '{"design": "idcard-both", "paper": "A4", "supports_photo": true, "html": "<div><h1>ID Card Layout</h1><p>Front and back at actual size (85.6 x 54 mm) on one A4 page. Use the ID Card tool.</p></div>", "fields": []}', 1, 1),
+(4, 2, 'ID Card — Front Only on A4', 'আইডি কার্ড — শুধু সামনে এক A4 পাতায়', '{"design": "idcard-front", "paper": "A4", "supports_photo": true, "html": "<div><h1>ID Card Layout — Front Only</h1><p>Front at actual size (85.6 x 54 mm) on one A4 page. Use the ID Card tool.</p></div>", "fields": []}', 1, 1),
+(5, 3, 'CV — Classic (Blue)', 'সিভি — ক্লাসিক (নীল)', '{"design": "cv-classic", "paper": "A4", "supports_photo": true, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;\\">\\n<div style=\\"background:#244BB5;color:#fff;padding:18px;\\"><h1 style=\\"font-size:22px;margin:0;\\">{{full_name}}</h1><p style=\\"margin:4px 0 0;\\">{{title}}</p></div>\\n<div style=\\"padding:16px;\\">{{photo}}<p>{{phone}} | {{email}} | {{address}}</p>\\n<h2 style=\\"color:#244BB5;border-bottom:2px solid #244BB5;\\">Summary</h2><p>{{summary}}</p>\\n<h2 style=\\"color:#244BB5;border-bottom:2px solid #244BB5;\\">Education</h2><p>{{education}}</p>\\n<h2 style=\\"color:#244BB5;border-bottom:2px solid #244BB5;\\">Experience</h2><p>{{experience}}</p>\\n<h2 style=\\"color:#244BB5;border-bottom:2px solid #244BB5;\\">Skills</h2><p>{{skills}}</p></div></div>", "fields": [{"key": "full_name", "label_en": "Full name", "label_bn": "পুরো নাম", "type": "text", "required": true}, {"key": "title", "label_en": "Job title", "label_bn": "পদের নাম", "type": "text", "required": false}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}, {"key": "email", "label_en": "Email", "label_bn": "ইমেইল", "type": "text", "required": false}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": false}, {"key": "summary", "label_en": "Summary", "label_bn": "সংক্ষিপ্ত পরিচিতি", "type": "textarea", "required": false}, {"key": "skills", "label_en": "Skills", "label_bn": "দক্ষতা", "type": "textarea", "required": false}, {"key": "education", "label_en": "Education", "label_bn": "শিক্ষা", "type": "textarea", "required": false}, {"key": "experience", "label_en": "Experience", "label_bn": "অভিজ্ঞতা", "type": "textarea", "required": false}]}', 1, 1),
+(6, 3, 'CV — Modern (Dark Sidebar)', 'সিভি — মডার্ন (গাঢ় সাইডবার)', '{"design": "cv-modern", "paper": "A4", "supports_photo": true, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;\\">\\n<table width=\\"100%\\" cellpadding=\\"0\\" cellspacing=\\"0\\"><tr>\\n<td width=\\"32%\\" style=\\"background:#16110E;color:#F5F1EA;padding:18px;vertical-align:top;\\">{{photo}}\\n<h2 style=\\"color:#F28B45;\\">Contact</h2><p>{{phone}}<br>{{email}}<br>{{address}}</p>\\n<h2 style=\\"color:#F28B45;\\">Skills</h2><p>{{skills}}</p></td>\\n<td style=\\"padding:18px;vertical-align:top;\\"><h1 style=\\"font-size:24px;margin:0;\\">{{full_name}}</h1>\\n<p style=\\"color:#244BB5;\\">{{title}}</p><h2>Summary</h2><p>{{summary}}</p>\\n<h2>Education</h2><p>{{education}}</p><h2>Experience</h2><p>{{experience}}</p></td>\\n</tr></table></div>", "fields": [{"key": "full_name", "label_en": "Full name", "label_bn": "পুরো নাম", "type": "text", "required": true}, {"key": "title", "label_en": "Job title", "label_bn": "পদের নাম", "type": "text", "required": false}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}, {"key": "email", "label_en": "Email", "label_bn": "ইমেইল", "type": "text", "required": false}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": false}, {"key": "summary", "label_en": "Summary", "label_bn": "সংক্ষিপ্ত পরিচিতি", "type": "textarea", "required": false}, {"key": "skills", "label_en": "Skills", "label_bn": "দক্ষতা", "type": "textarea", "required": false}, {"key": "education", "label_en": "Education", "label_bn": "শিক্ষা", "type": "textarea", "required": false}, {"key": "experience", "label_en": "Experience", "label_bn": "অভিজ্ঞতা", "type": "textarea", "required": false}]}', 1, 1),
+(7, 3, 'CV — Minimal (No Photo)', 'সিভি — মিনিমাল (ছবি ছাড়া)', '{"design": "cv-minimal", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;padding:20px;\\">\\n<h1 style=\\"font-size:24px;margin:0;\\">{{full_name}}</h1><p>{{title}}</p>\\n<p>{{phone}} | {{email}} | {{address}}</p><hr>\\n<p>{{summary}}</p><h2>Education</h2><p>{{education}}</p>\\n<h2>Experience</h2><p>{{experience}}</p><h2>Skills</h2><p>{{skills}}</p></div>", "fields": [{"key": "full_name", "label_en": "Full name", "label_bn": "পুরো নাম", "type": "text", "required": true}, {"key": "title", "label_en": "Job title", "label_bn": "পদের নাম", "type": "text", "required": false}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}, {"key": "email", "label_en": "Email", "label_bn": "ইমেইল", "type": "text", "required": false}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": false}, {"key": "summary", "label_en": "Summary", "label_bn": "সংক্ষিপ্ত পরিচিতি", "type": "textarea", "required": false}, {"key": "skills", "label_en": "Skills", "label_bn": "দক্ষতা", "type": "textarea", "required": false}, {"key": "education", "label_en": "Education", "label_bn": "শিক্ষা", "type": "textarea", "required": false}, {"key": "experience", "label_en": "Experience", "label_bn": "অভিজ্ঞতা", "type": "textarea", "required": false}]}', 1, 1),
+(8, 3, 'CV — Professional (Orange)', 'সিভি — প্রফেশনাল (কমলা)', '{"design": "cv-professional", "paper": "A4", "supports_photo": true, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;\\">\\n<div style=\\"border-bottom:4px solid #F28B45;padding:16px;\\">{{photo}}\\n<h1 style=\\"font-size:24px;margin:0;\\">{{full_name}}</h1><p>{{title}}</p>\\n<p>{{phone}} | {{email}} | {{address}}</p></div>\\n<div style=\\"padding:16px;\\"><h2 style=\\"color:#F28B45;\\">Profile</h2><p>{{summary}}</p>\\n<h2 style=\\"color:#F28B45;\\">Education</h2><p>{{education}}</p>\\n<h2 style=\\"color:#F28B45;\\">Work Experience</h2><p>{{experience}}</p>\\n<h2 style=\\"color:#F28B45;\\">Skills</h2><p>{{skills}}</p></div></div>", "fields": [{"key": "full_name", "label_en": "Full name", "label_bn": "পুরো নাম", "type": "text", "required": true}, {"key": "title", "label_en": "Job title", "label_bn": "পদের নাম", "type": "text", "required": false}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}, {"key": "email", "label_en": "Email", "label_bn": "ইমেইল", "type": "text", "required": false}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": false}, {"key": "summary", "label_en": "Summary", "label_bn": "সংক্ষিপ্ত পরিচিতি", "type": "textarea", "required": false}, {"key": "skills", "label_en": "Skills", "label_bn": "দক্ষতা", "type": "textarea", "required": false}, {"key": "education", "label_en": "Education", "label_bn": "শিক্ষা", "type": "textarea", "required": false}, {"key": "experience", "label_en": "Experience", "label_bn": "অভিজ্ঞতা", "type": "textarea", "required": false}]}', 1, 1),
+(9, 4, 'Award Certificate', 'পুরস্কার সার্টিফিকেট', '{"design": "certificate-award", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;text-align:center;border:3px solid #244BB5;padding:30px;\\">\\n<h1 style=\\"font-size:26px;color:#244BB5;\\">Certificate of Award</h1><p>This certificate is awarded to</p>\\n<h2>{{name}}</h2><p>for {{achievement}}</p><p>Date: {{date}}</p></div>", "fields": [{"key": "name", "label_en": "Name", "label_bn": "নাম", "type": "text", "required": true}, {"key": "achievement", "label_en": "Achievement", "label_bn": "অর্জন", "type": "text", "required": true}, {"key": "date", "label_en": "Date", "label_bn": "তারিখ", "type": "date", "required": true}]}', 1, 1),
+(10, 5, 'Wedding Invitation', 'বিয়ের আমন্ত্রণপত্র', '{"design": "invitation-wedding", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;text-align:center;padding:30px;\\">\\n<h1 style=\\"font-size:24px;color:#F28B45;\\">Wedding Invitation</h1>\\n<p>You are cordially invited to the wedding of</p><h2>{{bride_groom}}</h2>\\n<p>Date: {{date}}<br>Venue: {{venue}}</p></div>", "fields": [{"key": "bride_groom", "label_en": "Bride & groom", "label_bn": "কনে ও বর", "type": "text", "required": true}, {"key": "date", "label_en": "Date", "label_bn": "তারিখ", "type": "date", "required": true}, {"key": "venue", "label_en": "Venue", "label_bn": "স্থান", "type": "text", "required": true}]}', 1, 1),
+(11, 6, 'Business Card', 'বিজনেস কার্ড', '{"design": "business-card", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;border:1px solid #999;padding:16px;width:340px;\\">\\n<h2 style=\\"margin:0;\\">{{name}}</h2><p style=\\"color:#244BB5;\\">{{title}}</p>\\n<p>{{business}}<br>{{phone}} | {{address}}</p></div>", "fields": [{"key": "name", "label_en": "Name", "label_bn": "নাম", "type": "text", "required": true}, {"key": "title", "label_en": "Title", "label_bn": "পদবি", "type": "text", "required": false}, {"key": "business", "label_en": "Business", "label_bn": "প্রতিষ্ঠান", "type": "text", "required": true}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": false}]}', 1, 1),
+(12, 7, 'Shop Banner / Poster', 'দোকানের ব্যানার / পোস্টার', '{"design": "banner-shop", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#fff;background:#244BB5;text-align:center;padding:30px;\\">\\n<h1 style=\\"font-size:28px;\\">{{headline}}</h1><p>{{details}}</p><p>{{phone}}</p></div>", "fields": [{"key": "headline", "label_en": "Headline", "label_bn": "শিরোনাম", "type": "text", "required": true}, {"key": "details", "label_en": "Details", "label_bn": "বিবরণ", "type": "textarea", "required": false}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}]}', 1, 1),
+(13, 8, 'Offer Flyer', 'অফার ফ্লায়ার', '{"design": "flyer-offer", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;text-align:center;padding:24px;\\">\\n<h1 style=\\"font-size:24px;color:#F28B45;\\">{{headline}}</h1><p>{{details}}</p>\\n<p>Valid until: {{valid_until}}</p><p>{{shop_name}} — {{phone}}</p></div>", "fields": [{"key": "headline", "label_en": "Headline", "label_bn": "শিরোনাম", "type": "text", "required": true}, {"key": "details", "label_en": "Details", "label_bn": "বিবরণ", "type": "textarea", "required": false}, {"key": "valid_until", "label_en": "Valid until", "label_bn": "মেয়াদ", "type": "date", "required": false}, {"key": "shop_name", "label_en": "Shop name", "label_bn": "দোকানের নাম", "type": "text", "required": false}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}]}', 1, 1),
+(14, 9, 'Facebook Offer Post', 'ফেসবুক অফার পোস্ট', '{"design": "social-offer", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#fff;background:#16110E;text-align:center;padding:30px;\\">\\n<h1 style=\\"font-size:24px;color:#F28B45;\\">{{headline}}</h1><p>{{details}}</p><p>{{phone}}</p></div>", "fields": [{"key": "headline", "label_en": "Headline", "label_bn": "শিরোনাম", "type": "text", "required": true}, {"key": "details", "label_en": "Details", "label_bn": "বিবরণ", "type": "textarea", "required": false}, {"key": "phone", "label_en": "Phone", "label_bn": "ফোন", "type": "text", "required": false}]}', 1, 1),
+(15, 10, 'Dolil — Deed / Agreement (Legal)', 'দলিল — দলিল / চুক্তিপত্র (লিগ্যাল)', '{"design": "dolil", "paper": "Legal", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;text-align:center;\\">\\n<h1 style=\\"font-size:20px;\\">{{deed_type}}</h1><p>তারিখ: {{deed_date}}</p></div>\\n<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;line-height:1.8;\\">\\n<p>প্রথম পক্ষ (বিক্রেতা): <b>{{seller_name}}</b>, পিতা: {{seller_father}}</p>\\n<p>দ্বিতীয় পক্ষ (ক্রেতা): <b>{{buyer_name}}</b>, পিতা: {{buyer_father}}</p>\\n<p>ঠিকানা: {{address}}</p><p>সম্পত্তির বিবরণ: {{property_detail}}</p>\\n<p>মূল্য: {{amount}} টাকা</p>\\n<p>সাক্ষী ১: {{witness_1}} &nbsp;&nbsp; সাক্ষী ২: {{witness_2}}</p>\\n<p style=\\"margin-top:40px;\\">প্রথম পক্ষের স্বাক্ষর: ___________ &nbsp;&nbsp; দ্বিতীয় পক্ষের স্বাক্ষর: ___________</p></div>", "fields": [{"key": "deed_type", "label_en": "Deed type", "label_bn": "দলিলের ধরন", "type": "select", "required": true, "options": ["বিক্রয় দলিল", "দানপত্র", "হেবা", "বায়না", "চুক্তিপত্র"]}, {"key": "seller_name", "label_en": "Seller / first party name", "label_bn": "বিক্রেতা / প্রথম পক্ষের নাম", "type": "text", "required": true}, {"key": "seller_father", "label_en": "Seller''s father name", "label_bn": "বিক্রেতার পিতার নাম", "type": "text", "required": true}, {"key": "buyer_name", "label_en": "Buyer / second party name", "label_bn": "ক্রেতা / দ্বিতীয় পক্ষের নাম", "type": "text", "required": true}, {"key": "buyer_father", "label_en": "Buyer''s father name", "label_bn": "ক্রেতার পিতার নাম", "type": "text", "required": true}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": true}, {"key": "property_detail", "label_en": "Property detail", "label_bn": "সম্পত্তির বিবরণ", "type": "textarea", "required": true}, {"key": "amount", "label_en": "Amount (taka)", "label_bn": "মূল্য (টাকা)", "type": "text", "required": true}, {"key": "deed_date", "label_en": "Date", "label_bn": "তারিখ", "type": "date", "required": true}, {"key": "witness_1", "label_en": "Witness 1", "label_bn": "সাক্ষী ১", "type": "text", "required": false}, {"key": "witness_2", "label_en": "Witness 2", "label_bn": "সাক্ষী ২", "type": "text", "required": false}]}', 1, 1),
+(16, 10, 'Abedon — Job / General Application (A4)', 'আবেদন — চাকরি / সাধারণ আবেদন (A4)', '{"design": "abedon", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;line-height:1.8;\\">\\n<p>তারিখ: {{app_date}}</p><p>বরাবর,<br>{{recipient}}</p><p>বিষয়: {{subject}}</p>\\n<p>জনাব,<br>{{body}}</p><p>বিনীত নিবেদক,<br><b>{{applicant_name}}</b><br>পিতা: {{father_name}}<br>মাতা: {{mother_name}}<br>ঠিকানা: {{address}}<br>মোবাইল: {{mobile}}</p></div>", "fields": [{"key": "applicant_name", "label_en": "Applicant name", "label_bn": "আবেদনকারীর নাম", "type": "text", "required": true}, {"key": "father_name", "label_en": "Father''s name", "label_bn": "পিতার নাম", "type": "text", "required": true}, {"key": "mother_name", "label_en": "Mother''s name", "label_bn": "মাতার নাম", "type": "text", "required": true}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": true}, {"key": "mobile", "label_en": "Mobile", "label_bn": "মোবাইল", "type": "text", "required": true}, {"key": "recipient", "label_en": "To (recipient)", "label_bn": "বরাবর", "type": "text", "required": true}, {"key": "subject", "label_en": "Subject", "label_bn": "বিষয়", "type": "text", "required": true}, {"key": "body", "label_en": "Body", "label_bn": "আবেদনের বিবরণ", "type": "textarea", "required": true}, {"key": "app_date", "label_en": "Date", "label_bn": "তারিখ", "type": "date", "required": true}]}', 1, 1),
+(17, 10, 'Prottoyon Potro — Attestation Certificate (A4)', 'প্রত্যয়নপত্র — সার্টিফিকেট (A4)', '{"design": "prottoyon", "paper": "A4", "supports_photo": false, "html": "<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;text-align:center;\\">\\n<h1 style=\\"font-size:22px;\\">প্রত্যয়নপত্র</h1><p>তারিখ: {{issue_date}}</p></div>\\n<div style=\\"font-family:dejavusans,helvetica,sans-serif;color:#1B1713;line-height:1.8;\\">\\n<p>এই মর্মে প্রত্যয়ন করা যাইতেছে যে, <b>{{person_name}}</b>, পিতা: {{father_name}}, মাতা: {{mother_name}}, ঠিকানা: {{address}} — তিনি আমার পরিচিত একজন সৎ ও ভদ্র ব্যক্তি।</p>\\n<p>এই প্রত্যয়নপত্রটি {{purpose}} কাজে ব্যবহারের জন্য প্রদান করা হইল।</p>\\n<p style=\\"margin-top:40px;text-align:right;\\">{{issuer_name}}<br>{{issuer_title}}</p></div>", "fields": [{"key": "person_name", "label_en": "Person''s name", "label_bn": "ব্যক্তির নাম", "type": "text", "required": true}, {"key": "father_name", "label_en": "Father''s name", "label_bn": "পিতার নাম", "type": "text", "required": true}, {"key": "mother_name", "label_en": "Mother''s name", "label_bn": "মাতার নাম", "type": "text", "required": true}, {"key": "address", "label_en": "Address", "label_bn": "ঠিকানা", "type": "text", "required": true}, {"key": "purpose", "label_en": "Purpose", "label_bn": "উদ্দেশ্য", "type": "text", "required": true}, {"key": "issue_date", "label_en": "Issue date", "label_bn": "ইস্যুর তারিখ", "type": "date", "required": true}, {"key": "issuer_name", "label_en": "Issuer name", "label_bn": "ইস্যুকারীর নাম", "type": "text", "required": true}, {"key": "issuer_title", "label_en": "Issuer title", "label_bn": "ইস্যুকারীর পদবি", "type": "text", "required": true}]}', 1, 1)
+ON DUPLICATE KEY UPDATE
+    name_en = VALUES(name_en), name_bn = VALUES(name_bn),
+    layout_data = VALUES(layout_data), category_id = VALUES(category_id),
+    is_system = VALUES(is_system), is_active = VALUES(is_active);
+
+-- ====================== Part C — duplicate-payment flag (ex-005, M5) =====================
+
+SET NAMES utf8mb4;
+
+-- 1. duplicate_flag (idempotent ADD COLUMN via INFORMATION_SCHEMA guard).
+SET @col_exists := (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments'
+      AND COLUMN_NAME = 'duplicate_flag'
+);
+SET @ddl := IF(@col_exists = 0,
+    'ALTER TABLE payments ADD COLUMN duplicate_flag TINYINT(1) NOT NULL DEFAULT 0 COMMENT ''1 = transaction ID already used by a pending/confirmed payment (FR-PAY-03)'' AFTER transaction_id, ADD KEY idx_payments_duplicate (duplicate_flag)',
+    'SELECT 1');
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- 2. Early-renewal setting (default 1 = renew from current expiry).
+INSERT INTO settings (`key`, `value`, `group`) VALUES
+('renew_from_current_expiry', '1', 'trial')
+ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `group` = VALUES(`group`);
+
+-- ================== Part D — deletion notice + link tools (ex-006, M6) ===================
+
+-- 006 (was: admin deletion + link tools, M6). Converted to guarded DDL
+-- on merge (2026-12-04) so the whole seed.sql is safe to re-run: each
+-- column / index is added only if INFORMATION_SCHEMA shows it missing.
+--   1. shops.delete_notice_at / delete_scheduled_at / delete_reason (D14:
+--      7-day deletion notice, FR-ADMIN-02).
+--   2. tools.link_open_mode (FR-ADMIN-10: frame | new_tab).
+--   3. New settings keys (SMTP password deliberately NOT here — .env only).
+SET NAMES utf8mb4;
+
+SET @col_exists := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shops' AND COLUMN_NAME = 'delete_notice_at');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE shops ADD COLUMN delete_notice_at DATETIME NULL COMMENT ''When the deletion notice was sent (D14)''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shops' AND COLUMN_NAME = 'delete_scheduled_at');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE shops ADD COLUMN delete_scheduled_at DATETIME NULL COMMENT ''Earliest date the shop may be deleted (notice + delete_notice_days)''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shops' AND COLUMN_NAME = 'delete_reason');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE shops ADD COLUMN delete_reason TEXT NULL COMMENT ''Reason given with the deletion notice (FR-ADMIN-02)''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shops' AND INDEX_NAME = 'idx_shops_delete_scheduled');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE shops ADD KEY idx_shops_delete_scheduled (delete_scheduled_at)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tools' AND COLUMN_NAME = 'link_open_mode');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE tools ADD COLUMN link_open_mode VARCHAR(20) NOT NULL DEFAULT ''new_tab'' COMMENT ''frame | new_tab — how a link tool opens (FR-ADMIN-10)''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+INSERT INTO settings (`key`, `value`, `group`) VALUES
+('site_logo', '', 'general'),
+('landing_subheadline_en', '', 'content'),
+('landing_subheadline_bn', '', 'content'),
+('gov_signature_kb_target', '50', 'tools'),
+('renew_early_from_current_expiry', '1', 'trial')
+ON DUPLICATE KEY UPDATE `group` = VALUES(`group`);
+
+-- ==================== Part E — per-shop recent sizes (ex-007, M4) =======================
+
+CREATE TABLE IF NOT EXISTS shop_recent_sizes (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    shop_id BIGINT UNSIGNED NOT NULL,
+    tool_key VARCHAR(50) NOT NULL DEFAULT 'img_resize',
+    width INT UNSIGNED NOT NULL,
+    height INT UNSIGNED NOT NULL,
+    uses INT UNSIGNED NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_recent_sizes_shop_tool_size (shop_id, tool_key, width, height),
+    KEY idx_recent_sizes_shop (shop_id, uses),
+    CONSTRAINT fk_recent_sizes_shop FOREIGN KEY (shop_id) REFERENCES shops (id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ====================== Part F — PDF tool routes fix (ex-008, M7) ========================
+
+SET NAMES utf8mb4;
+
+UPDATE tools SET route = 'shop/tools/pdf'
+WHERE `key` IN ('pdf_merge', 'pdf_split', 'pdf_reorder', 'pdf_compress',
+                'pdf_to_image', 'pdf_to_text', 'pdf_pagenum')
+  AND route <> 'shop/tools/pdf';
+
